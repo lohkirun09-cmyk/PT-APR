@@ -557,11 +557,10 @@ export function calculateShipKotakanMonthlySummary(records: BunkeringRecord[]): 
 
 /**
  * Generate official PDF Document for Laporan Bulanan Kotakan per Nama Kapal
- * 4 Columns requested:
+ * 3 Columns requested:
  * 1. Nama Kapal
  * 2. Keluar Minyak (Liter / Tonase)
  * 3. Kotakan
- * 4. Pengawas
  * Sorted by Total Jumlah Kotakan Terbanyak (Descending)
  */
 export function generateShipKotakanReportPDF(
@@ -641,17 +640,15 @@ export function generateShipKotakanReportPDF(
     ships = ships.filter(s => s.totalKotakan > 0);
   }
 
-  // 4 Kolom Sesuai Permintaan User:
+  // 3 Kolom Sesuai Permintaan User:
   // 1. Nama Kapal
   // 2. Keluar Minyak
   // 3. Kotakan
-  // 4. Pengawas
   const tableRows = ships.map((s, idx) => [
     idx + 1,
     s.displayKapal,
     formatCellVolume(s.totalKeluar),
-    s.totalKotakan > 0 ? `${s.totalKotakan}` : '-',
-    s.pengawas || '-'
+    s.totalKotakan > 0 ? `${s.totalKotakan}` : '-'
   ]);
 
   autoTable(doc, {
@@ -660,16 +657,14 @@ export function generateShipKotakanReportPDF(
       'No',
       '1. Nama Kapal',
       `2. Keluar Minyak (${unitSuffix})`,
-      '3. Kotakan',
-      '4. Pengawas'
+      '3. Kotakan'
     ]],
     body: tableRows,
     foot: [[
       '',
       `TOTAL KESELURUHAN (${ships.length} Kapal)`,
       formatCellVolume(grandTotal.totalKeluar),
-      `${grandTotal.totalKotakan}`,
-      ''
+      `${grandTotal.totalKotakan}`
     ]],
     theme: 'grid',
     headStyles: {
@@ -692,15 +687,13 @@ export function generateShipKotakanReportPDF(
     columnStyles: isLandscape ? {
       0: { cellWidth: 14, halign: 'center' },
       1: { fontStyle: 'bold' },
-      2: { cellWidth: 48, halign: 'right', fontStyle: 'bold' },
-      3: { cellWidth: 42, halign: 'center', fontStyle: 'bold', textColor: [180, 83, 9] },
-      4: { cellWidth: 48, halign: 'center', fontStyle: 'bold', textColor: [71, 85, 105] }
+      2: { cellWidth: 58, halign: 'right', fontStyle: 'bold' },
+      3: { cellWidth: 46, halign: 'center', fontStyle: 'bold', textColor: [180, 83, 9] }
     } : {
-      0: { cellWidth: 10, halign: 'center' },
+      0: { cellWidth: 12, halign: 'center' },
       1: { fontStyle: 'bold' },
-      2: { cellWidth: 36, halign: 'right', fontStyle: 'bold' },
-      3: { cellWidth: 30, halign: 'center', fontStyle: 'bold', textColor: [180, 83, 9] },
-      4: { cellWidth: 34, halign: 'center', fontStyle: 'bold', textColor: [71, 85, 105] }
+      2: { cellWidth: 46, halign: 'right', fontStyle: 'bold' },
+      3: { cellWidth: 36, halign: 'center', fontStyle: 'bold', textColor: [180, 83, 9] }
     },
     margin: isLandscape ? { left: 14, right: 14 } : { left: 10, right: 10 },
     showFoot: 'lastPage'

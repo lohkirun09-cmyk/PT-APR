@@ -419,7 +419,7 @@ export const MonthlyReportModal: React.FC<MonthlyReportModalProps> = ({
               }`}
             >
               <Package className="w-4 h-4 text-amber-400" />
-              <span>2. Laporan Kotakan Kapal (4 Kolom)</span>
+              <span>2. Laporan Kotakan Kapal (3 Kolom)</span>
               <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-bold">
                 {allShips.length} Kapal
               </span>
@@ -588,7 +588,7 @@ export const MonthlyReportModal: React.FC<MonthlyReportModalProps> = ({
               </div>
             )}
 
-            {/* VIEW 2: Laporan Bulanan Kotakan (4 Kolom Sesuai Permintaan User) */}
+            {/* VIEW 2: Laporan Bulanan Kotakan (3 Kolom Sesuai Permintaan User) */}
             {reportType === 'KOTAKAN_KAPAL' && (
               <div className="overflow-x-auto mt-2">
                 <table className="w-full text-left text-[11px] border-collapse border border-slate-300">
@@ -598,7 +598,6 @@ export const MonthlyReportModal: React.FC<MonthlyReportModalProps> = ({
                       <th className="p-2.5 border border-amber-900">1. Nama Kapal</th>
                       <th className="p-2.5 border border-amber-900 text-right">2. Keluar Minyak ({unitSuffix})</th>
                       <th className="p-2.5 border border-amber-900 text-center w-32">3. Kotakan</th>
-                      <th className="p-2.5 border border-amber-900 text-center w-36">4. Pengawas</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -638,11 +637,6 @@ export const MonthlyReportModal: React.FC<MonthlyReportModalProps> = ({
                             <span className="text-slate-400 font-mono text-xs">-</span>
                           )}
                         </td>
-                        <td className="p-2 border border-slate-300 text-center">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[10.5px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                            {s.pengawas || '-'}
-                          </span>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -656,9 +650,6 @@ export const MonthlyReportModal: React.FC<MonthlyReportModalProps> = ({
                       </td>
                       <td className="p-2.5 border border-amber-300 text-center font-mono text-base font-black text-amber-900">
                         {displayedShipTotals.totalKotakan}
-                      </td>
-                      <td className="p-2.5 border border-amber-300 text-center text-slate-500 font-normal">
-                        -
                       </td>
                     </tr>
                   </tfoot>

@@ -166,7 +166,7 @@ test('generateMonthlyReportPDF creates a valid jsPDF instance with pages', async
   }
 });
 
-test('calculateShipKotakanMonthlySummary and generateShipKotakanReportPDF sort by highest kotakan and generate 4-column PDF', async () => {
+test('calculateShipKotakanMonthlySummary and generateShipKotakanReportPDF sort by highest kotakan and generate 3-column PDF without Pengawas', async () => {
   const { calculateShipKotakanMonthlySummary, generateShipKotakanReportPDF } = await import('./pdfMonthlyReport');
   const records = parseBunkeringCSV(INITIAL_CSV_RAW);
 
@@ -182,11 +182,10 @@ test('calculateShipKotakanMonthlySummary and generateShipKotakanReportPDF sort b
     );
   }
 
-  // Top ship should have a non-empty name and pengawas
+  // Top ship should have a non-empty name
   assert.ok(ships[0].namaKapal, 'Top ship must have a name');
-  assert.ok(ships[0].pengawas, 'Top ship must have pengawas');
 
-  // Generate Kotakan PDF in Portrait (standard) with 4 columns: Nama Kapal, Keluar Minyak, Kotakan, Pengawas
+  // Generate Kotakan PDF in Portrait (standard) with 3 data columns: Nama Kapal, Keluar Minyak, Kotakan (no 4. Pengawas)
   const docKotakanPortrait = generateShipKotakanReportPDF(records, 'Oktober 2026', 'PT. ANGKA PETROLEUM RAYA', 'portrait', {
     unitMode: 'TONASE',
     density: 0.840
@@ -194,8 +193,13 @@ test('calculateShipKotakanMonthlySummary and generateShipKotakanReportPDF sort b
   assert.ok(docKotakanPortrait.getNumberOfPages() >= 1);
   const kotakanCols = (docKotakanPortrait as any).lastAutoTable?.columns;
   if (kotakanCols) {
-    assert.equal(kotakanCols.length, 5, 'Kotakan table must have 5 table columns (No + 4 columns: 1. Nama Kapal, 2. Keluar Minyak, 3. Kotakan, 4. Pengawas)');
+    assert.equal(kotakanCols.length, 4, 'Kotakan table must have 4 table columns (No + 3 columns: 1. Nama Kapal, 2. Keluar Minyak, 3. Kotakan)');
   }
+  const headRows = (docKotakanPortrait as any).lastAutoTable?.head?.[0]?.raw || [];
+  assert.ok(
+    !headRows.some((cell: unknown) => String(cell).toLowerCase().includes('pengawas')),
+    'Kotakan PDF table header must not contain Pengawas column'
+  );
 
   // Generate in Landscape
   const docKotakanLandscape = generateShipKotakanReportPDF(records, 'Oktober 2026', 'PT. ANGKA PETROLEUM RAYA', 'landscape');
@@ -347,3 +351,44 @@ test('detectTransactionAnomalies accurately identifies flow meter mismatches, du
   assert.ok(kotakanConflict, 'Must detect kotakan_conflict');
   assert.equal(kotakanConflict.suggestedValue, 'KASIH');
 });
+
+test('sortDatesChronologically and getRecentWeekDates limit quick dates to last 1 week and ignore typo years', async () => {
+  const { sortDatesChronologically, getRecentWeekDates } = await import('./bunkeringData');
+
+  const multiMonthDates = [
+    '10/26/2026', '10/27/2026', '10/28/2026', '10/29/2026', '10/30/2026', '10/31/2026',
+    '11/1/2026', '11/10/2026', '11/2/2026', '11/3/2036', '11/6/0202', '11/30/2026',
+    '12/1/2026', '12/2/2026', '12/8/2026', '12/9/2026', '12/10/2026',
+    '12/11/2026', '12/12/2026', '12/13/2026', '12/14/2026', '12/15/2026'
+  ];
+
+  const sorted = sortDatesChronologically(multiMonthDates);
+  assert.equal(sorted[0], '11/6/0202');
+  assert.ok(sorted.indexOf('11/2/2026') < sorted.indexOf('11/10/2026'), '11/2 must come before 11/10');
+  assert.equal(sorted[sorted.length - 1], '11/3/2036');
+
+  // With reference date Dec 15, 2026, typo years 0202 and 2036 are ignored as anchor
+  const recent7 = getRecentWeekDates(multiMonthDates, 7, new Date(2026, 11, 15));
+  assert.deepEqual(recent7, [
+    '12/9/2026',
+    '12/10/2026',
+    '12/11/2026',
+    '12/12/2026',
+    '12/13/2026',
+    '12/14/2026',
+    '12/15/2026'
+  ]);
+
+  // Default 6-day dataset in October still keeps all 6 dates chronologically
+  const octDates = ['10/31/2026', '10/26/2026', '10/28/2026', '10/27/2026', '10/30/2026', '10/29/2026'];
+  const recentOct = getRecentWeekDates(octDates, 7, new Date(2026, 11, 15));
+  assert.deepEqual(recentOct, [
+    '10/26/2026',
+    '10/27/2026',
+    '10/28/2026',
+    '10/29/2026',
+    '10/30/2026',
+    '10/31/2026'
+  ]);
+});
+

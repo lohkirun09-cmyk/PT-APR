@@ -9,7 +9,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
-import { normalizeDate } from '../utils/bunkeringData';
+import { normalizeDate, getRecentWeekDates } from '../utils/bunkeringData';
 
 interface CalendarTablePickerProps {
   startDate: string; // MM/DD/YYYY or YYYY-MM-DD
@@ -36,7 +36,12 @@ export const CalendarTablePicker: React.FC<CalendarTablePickerProps> = ({
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Parse initial view month from available dates or current date
+  const recentWeekDates = useMemo(
+    () => getRecentWeekDates(availableDates, 7),
+    [availableDates]
+  );
+
+  // Parse initial view month from selected startDate or latest valid recent date
   const initialViewDate = useMemo(() => {
     if (startDate) {
       const norm = normalizeDate(startDate);
@@ -45,15 +50,19 @@ export const CalendarTablePicker: React.FC<CalendarTablePickerProps> = ({
         return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
       }
     }
-    if (availableDates.length > 0) {
-      const norm = normalizeDate(availableDates[0]);
+    const anchorDate =
+      recentWeekDates.length > 0
+        ? recentWeekDates[recentWeekDates.length - 1]
+        : availableDates[availableDates.length - 1];
+    if (anchorDate) {
+      const norm = normalizeDate(anchorDate);
       const parts = norm.split('-');
       if (parts.length === 3) {
         return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
       }
     }
     return new Date();
-  }, [startDate, availableDates]);
+  }, [startDate, availableDates, recentWeekDates]);
 
   const [currentYear, setCurrentYear] = useState<number>(initialViewDate.getFullYear());
   const [currentMonth, setCurrentMonth] = useState<number>(initialViewDate.getMonth());
@@ -63,11 +72,16 @@ export const CalendarTablePicker: React.FC<CalendarTablePickerProps> = ({
   const [tempEnd, setTempEnd] = useState<string>(endDate ? normalizeDate(endDate) : '');
   const [hoverDate, setHoverDate] = useState<string | null>(null);
 
-  // Sync staged state when props change
+  // Sync staged state and calendar view month when props or dataset change
   useEffect(() => {
     setTempStart(startDate ? normalizeDate(startDate) : '');
     setTempEnd(endDate ? normalizeDate(endDate) : '');
   }, [startDate, endDate]);
+
+  useEffect(() => {
+    setCurrentYear(initialViewDate.getFullYear());
+    setCurrentMonth(initialViewDate.getMonth());
+  }, [initialViewDate]);
 
   // Map of available transaction dates for fast lookup: normalized 'YYYY-MM-DD' -> true
   const availableDatesMap = useMemo(() => {
@@ -216,7 +230,7 @@ export const CalendarTablePicker: React.FC<CalendarTablePickerProps> = ({
   // Format label for the button trigger
   const triggerLabel = useMemo(() => {
     if (!startDate && !endDate) {
-      return 'Semua Tanggal (Buka Tabel Kalender)';
+      return 'Tabel Kalender';
     }
 
     const formatIdDate = (dStr: string) => {
@@ -244,24 +258,33 @@ export const CalendarTablePicker: React.FC<CalendarTablePickerProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer shadow-sm ${
+        className={`flex items-center gap-1.5 sm:gap-2 min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer shadow-sm whitespace-nowrap ${
           startDate || endDate
             ? 'bg-amber-500/15 border-amber-500/50 text-amber-300 ring-1 ring-amber-500/30'
             : 'bg-slate-950/80 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
         }`}
       >
         <CalendarIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-        <span className="truncate max-w-[200px] sm:max-w-none font-semibold">
-          {triggerLabel}
+        <span className="sm:hidden font-semibold">
+          {startDate || endDate ? triggerLabel : 'Kalender'}
         </span>
-        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700/50">
-          Tabel Kalender
+        <span className="hidden sm:inline font-semibold">
+          {triggerLabel}
         </span>
       </button>
 
+      {/* Mobile Backdrop */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] z-40 sm:hidden"
+          onClick={() => setIsOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Popover Calendar Grid Dialog */}
       {isOpen && (
-        <div className="absolute left-0 sm:right-0 sm:left-auto top-full mt-2 z-50 w-[330px] sm:w-[380px] bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-x-3 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-x-auto sm:right-0 sm:left-auto sm:top-full sm:absolute sm:mt-2 z-50 w-auto sm:w-[380px] max-h-[85vh] overflow-y-auto bg-slate-900 border border-slate-700 sm:border-slate-800 rounded-2xl sm:rounded-3xl p-4 shadow-2xl backdrop-blur-xl">
           
           {/* Header Month / Year Navigation */}
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
@@ -312,18 +335,18 @@ export const CalendarTablePicker: React.FC<CalendarTablePickerProps> = ({
             </div>
           </div>
 
-          {/* Quick Select Chips for Dates with Real Operational Data */}
-          {availableDates.length > 0 && (
+          {/* Quick Select Chips for Last 1 Week Operational Data */}
+          {recentWeekDates.length > 0 && (
             <div className="mb-3 pb-2.5 border-b border-slate-800/80">
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-amber-400" />
-                  Tanggal Tersedia di Data:
+                  7 Hari Terakhir:
                 </span>
                 <span className="text-[10px] text-slate-500">Klik untuk langsung pilih</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {availableDates.map(dateStr => {
+                {recentWeekDates.map(dateStr => {
                   const norm = normalizeDate(dateStr);
                   const isSelected = tempStart === norm && (tempEnd === norm || !tempEnd);
                   return (
@@ -331,7 +354,7 @@ export const CalendarTablePicker: React.FC<CalendarTablePickerProps> = ({
                       key={dateStr}
                       type="button"
                       onClick={() => handleQuickSelectDate(dateStr)}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition cursor-pointer tabular-nums ${
                         isSelected
                           ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
                           : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60'

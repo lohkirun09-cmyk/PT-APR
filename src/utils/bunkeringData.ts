@@ -429,6 +429,91 @@ export function normalizeDate(dateStr: string): string {
   return clean;
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Parse a date string into a strict UTC midnight timestamp (ms), or null if invalid
+ */
+export function parseDateToUtcMs(dateStr: string): number | null {
+  const norm = normalizeDate(dateStr);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(norm);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    utcDate.getUTCFullYear() !== year ||
+    utcDate.getUTCMonth() !== month - 1 ||
+    utcDate.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return utcDate.getTime();
+}
+
+/**
+ * Deduplicate and sort date strings chronologically (oldest -> newest)
+ */
+export function sortDatesChronologically(dates: string[]): string[] {
+  const unique = Array.from(new Set(dates.map(d => d.trim()).filter(Boolean)));
+  return unique.sort((a, b) => {
+    const msA = parseDateToUtcMs(a);
+    const msB = parseDateToUtcMs(b);
+    if (msA !== null && msB !== null) return msA - msB;
+    return normalizeDate(a).localeCompare(normalizeDate(b));
+  });
+}
+
+/**
+ * Return only dates within the last 1 week (default 7 calendar days inclusive)
+ * anchored to the latest realistic operational date in the dataset.
+ * Automatically ignores obvious typo outliers (e.g. year 0202 or 2036).
+ */
+export function getRecentWeekDates(
+  dates: string[],
+  days: number = 7,
+  referenceDate: Date = new Date()
+): string[] {
+  const sorted = sortDatesChronologically(dates);
+  if (sorted.length === 0) return [];
+
+  const parsedEntries = sorted
+    .map(raw => ({ raw, ms: parseDateToUtcMs(raw) }))
+    .filter((entry): entry is { raw: string; ms: number } => entry.ms !== null);
+
+  if (parsedEntries.length === 0) {
+    return sorted.slice(-days);
+  }
+
+  // Filter out obvious data-entry typo years (e.g. 0202 or 2036) when choosing anchor date
+  const refUtcMidnight = Date.UTC(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+  const maxReasonableMs = refUtcMidnight + 30 * MS_PER_DAY;
+  const minReasonableMs = Date.UTC(2000, 0, 1);
+
+  const realisticEntries = parsedEntries.filter(
+    e => e.ms >= minReasonableMs && e.ms <= maxReasonableMs
+  );
+
+  const pool = realisticEntries.length > 0 ? realisticEntries : parsedEntries;
+  const latestMs = pool[pool.length - 1].ms;
+  const windowDays = Math.max(1, days);
+  const cutoffMs = latestMs - (windowDays - 1) * MS_PER_DAY;
+
+  return pool
+    .filter(e => e.ms >= cutoffMs && e.ms <= latestMs)
+    .map(e => e.raw);
+}
+
+
 /**
  * Filter records according to user criteria
  */

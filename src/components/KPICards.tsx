@@ -45,13 +45,15 @@ export const KPICards: React.FC<KPICardsProps> = ({
     if (isTonase) {
       const tonValue = convertLiterToTon(literValue, density);
       const primary = `${sign}${formatTonase(tonValue, 3)}`;
-      const secondary = `Vol: ${sign}${formatLiter(literValue)} • BJ: ${density.toFixed(3)}`;
-      return { primary, secondary };
+      const secondaryMain = `Vol: ${sign}${formatLiter(literValue)}`;
+      const secondaryBj = `BJ: ${density.toFixed(3)}`;
+      return { primary, secondaryMain, secondaryBj };
     } else {
       const tonValue = convertLiterToTon(literValue, density);
       const primary = `${sign}${formatLiter(literValue)}`;
-      const secondary = `Setara: ${sign}${formatTonase(tonValue, 2)} • BJ: ${density.toFixed(3)}`;
-      return { primary, secondary };
+      const secondaryMain = `Setara: ${sign}${formatTonase(tonValue, 2)}`;
+      const secondaryBj = `BJ: ${density.toFixed(3)}`;
+      return { primary, secondaryMain, secondaryBj };
     }
   };
 
@@ -61,12 +63,12 @@ export const KPICards: React.FC<KPICardsProps> = ({
   const saldo = renderCardValues(metrics.netBalance, true);
 
   return (
-    <div className="mb-6">
+    <div className="mb-5 sm:mb-6">
       {/* Unit & Calculation Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 px-0.5 sm:px-1">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-            <Gauge className="w-4 h-4 text-amber-400" />
+          <span className="text-[11px] sm:text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <Gauge className="w-4 h-4 text-amber-400 shrink-0" />
             Hitungan Metrik Operasional
           </span>
           <span className="text-[11px] text-slate-500 hidden sm:inline">
@@ -74,54 +76,61 @@ export const KPICards: React.FC<KPICardsProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
           {/* Unit Switcher: Liter vs Tonase */}
-          <div className="bg-slate-900 border border-slate-800 p-0.5 rounded-xl flex items-center shadow-inner">
+          <div className="bg-slate-900 border border-slate-800 p-0.5 rounded-xl flex items-center shadow-inner flex-1 sm:flex-none">
             <button
               type="button"
               onClick={() => onToggleUnit('LITER')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`flex-1 sm:flex-none justify-center min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                 unitMode === 'LITER'
                   ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20'
                   : 'text-slate-400 hover:text-white'
               }`}
               title="Hitung volume dalam satuan Liter (L)"
             >
-              <span>🛢️</span>
               <span>Liter (L)</span>
             </button>
             <button
               type="button"
               onClick={() => onToggleUnit('TONASE')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`flex-1 sm:flex-none justify-center min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                 unitMode === 'TONASE'
                   ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20'
                   : 'text-slate-400 hover:text-white'
               }`}
               title="Hitung berat massa dalam satuan Tonase (MT / Metric Ton)"
             >
-              <span>⚖️</span>
               <span>Tonase (MT)</span>
             </button>
           </div>
 
           {/* Density Factor Quick Button */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setShowDensityPopover(!showDensityPopover)}
-              className="bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 flex items-center gap-1.5 transition-all cursor-pointer"
+              className="min-h-[38px] sm:min-h-0 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
               title="Atur faktor Berat Jenis (Density)"
             >
               <span className="text-[11px] text-slate-400">BJ:</span>
-              <span className="font-mono text-amber-400 font-bold">{density.toFixed(3)}</span>
-              <span className="text-[10px] text-slate-500">kg/L</span>
+              <span className="font-mono text-amber-400 font-bold tabular-nums">{density.toFixed(3)}</span>
+              <span className="hidden sm:inline text-[10px] text-slate-500">kg/L</span>
               <Settings2 className="w-3.5 h-3.5 text-slate-400" />
             </button>
 
-            {/* Density Popover */}
+            {/* Mobile Backdrop */}
             {showDensityPopover && (
-              <div className="absolute right-0 top-full mt-2 w-72 bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl z-40 text-xs">
+              <div
+                className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] z-40 sm:hidden"
+                onClick={() => setShowDensityPopover(false)}
+                aria-hidden="true"
+              />
+            )}
+
+            {/* Density Popover (Viewport-safe on mobile) */}
+            {showDensityPopover && (
+              <div className="fixed inset-x-3 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-72 bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl z-50 text-xs">
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 font-bold text-white">
                   <span>Faktor Berat Jenis (Density)</span>
                   <span className="text-[10px] text-amber-400">Solar / HSD</span>
@@ -139,7 +148,7 @@ export const KPICards: React.FC<KPICardsProps> = ({
                       setCustomDensityInput('0.840');
                       setShowDensityPopover(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs flex justify-between items-center cursor-pointer ${
+                    className={`w-full min-h-[40px] sm:min-h-0 text-left px-2.5 py-1.5 rounded-lg border text-xs flex justify-between items-center cursor-pointer ${
                       density === 0.840
                         ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 font-bold'
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800'
@@ -155,7 +164,7 @@ export const KPICards: React.FC<KPICardsProps> = ({
                       setCustomDensityInput('0.845');
                       setShowDensityPopover(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs flex justify-between items-center cursor-pointer ${
+                    className={`w-full min-h-[40px] sm:min-h-0 text-left px-2.5 py-1.5 rounded-lg border text-xs flex justify-between items-center cursor-pointer ${
                       density === 0.845
                         ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 font-bold'
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800'
@@ -171,7 +180,7 @@ export const KPICards: React.FC<KPICardsProps> = ({
                       setCustomDensityInput('0.850');
                       setShowDensityPopover(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs flex justify-between items-center cursor-pointer ${
+                    className={`w-full min-h-[40px] sm:min-h-0 text-left px-2.5 py-1.5 rounded-lg border text-xs flex justify-between items-center cursor-pointer ${
                       density === 0.850
                         ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 font-bold'
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800'
@@ -190,12 +199,12 @@ export const KPICards: React.FC<KPICardsProps> = ({
                       value={customDensityInput}
                       onChange={e => setCustomDensityInput(e.target.value)}
                       placeholder="0.840"
-                      className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs w-full font-mono focus:border-amber-500 focus:outline-none"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs w-full font-mono focus:border-amber-500 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={handleApplyCustomDensity}
-                      className="px-3 py-1 bg-amber-500 text-slate-950 font-bold rounded-lg text-xs hover:bg-amber-400 cursor-pointer"
+                      className="px-3 py-1.5 bg-amber-500 text-slate-950 font-bold rounded-lg text-xs hover:bg-amber-400 cursor-pointer shrink-0"
                     >
                       Terapkan
                     </button>
@@ -207,90 +216,102 @@ export const KPICards: React.FC<KPICardsProps> = ({
         </div>
       </div>
 
-      {/* 4 KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 4 KPI Cards Grid (2x2 compact on mobile, 4-col on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* 1. TOTAL MASUK */}
-        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-emerald-500/40 transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold tracking-wider uppercase text-emerald-400">Total Masuk</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
-              <ArrowDownRight className="w-4 h-4" />
+        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-lg relative overflow-hidden group hover:border-emerald-500/40 transition-all flex flex-col justify-between">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all pointer-events-none"></div>
+          <div>
+            <div className="flex items-center justify-between gap-1 mb-1.5 sm:mb-2">
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase text-emerald-400 truncate">Total Masuk</span>
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0">
+                <ArrowDownRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </div>
+            </div>
+            <div className="text-base sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight tabular-nums leading-tight">
+              {masuk.primary}
+            </div>
+            <div className="mt-1 text-[10px] sm:text-[11px] font-mono text-emerald-400/90 font-medium tabular-nums truncate">
+              {masuk.secondaryMain}
+              <span className="hidden sm:inline"> • {masuk.secondaryBj}</span>
             </div>
           </div>
-          <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-            {masuk.primary}
-          </div>
-          <div className="mt-1 text-[11px] font-mono text-emerald-400/90 font-medium">
-            {masuk.secondary}
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-            <span>Inflow Tangki Penerimaan</span>
-            <span className="text-emerald-400 font-medium">{metrics.transaksiMasukCount} Pengisian</span>
+          <div className="mt-2 sm:mt-2.5 pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[10px] sm:text-xs text-slate-400">
+            <span className="truncate">Inflow Tangki</span>
+            <span className="text-emerald-400 font-semibold tabular-nums shrink-0">{metrics.transaksiMasukCount} Pengisian</span>
           </div>
         </div>
 
         {/* 2. TOTAL KELUAR */}
-        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-amber-500/40 transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold tracking-wider uppercase text-amber-400">Total Keluar</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
-              <ArrowUpRight className="w-4 h-4" />
+        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-lg relative overflow-hidden group hover:border-amber-500/40 transition-all flex flex-col justify-between">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all pointer-events-none"></div>
+          <div>
+            <div className="flex items-center justify-between gap-1 mb-1.5 sm:mb-2">
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase text-amber-400 truncate">Total Keluar</span>
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0">
+                <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </div>
+            </div>
+            <div className="text-base sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight tabular-nums leading-tight">
+              {keluar.primary}
+            </div>
+            <div className="mt-1 text-[10px] sm:text-[11px] font-mono text-amber-400/90 font-medium tabular-nums truncate">
+              {keluar.secondaryMain}
+              <span className="hidden sm:inline"> • {keluar.secondaryBj}</span>
             </div>
           </div>
-          <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-            {keluar.primary}
-          </div>
-          <div className="mt-1 text-[11px] font-mono text-amber-400/90 font-medium">
-            {keluar.secondary}
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-            <span>Bunkering ke Kapal & Mobil</span>
-            <span className="text-amber-400 font-medium">{metrics.transaksiKeluarCount} Distribusi</span>
+          <div className="mt-2 sm:mt-2.5 pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[10px] sm:text-xs text-slate-400">
+            <span className="truncate">Bunkering Kapal</span>
+            <span className="text-amber-400 font-semibold tabular-nums shrink-0">{metrics.transaksiKeluarCount} Distribusi</span>
           </div>
         </div>
 
         {/* 3. TOTAL KESELURUHAN (MASUK + KELUAR) */}
-        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-blue-500/40 transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold tracking-wider uppercase text-blue-400">Total Keseluruhan</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20">
-              <ArrowLeftRight className="w-4 h-4" />
+        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-lg relative overflow-hidden group hover:border-blue-500/40 transition-all flex flex-col justify-between">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all pointer-events-none"></div>
+          <div>
+            <div className="flex items-center justify-between gap-1 mb-1.5 sm:mb-2">
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase text-blue-400 truncate">Total Aliran</span>
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20 shrink-0">
+                <ArrowLeftRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </div>
+            </div>
+            <div className="text-base sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight tabular-nums leading-tight">
+              {total.primary}
+            </div>
+            <div className="mt-1 text-[10px] sm:text-[11px] font-mono text-blue-400/90 font-medium tabular-nums truncate">
+              {total.secondaryMain}
+              <span className="hidden sm:inline"> • {total.secondaryBj}</span>
             </div>
           </div>
-          <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-            {total.primary}
-          </div>
-          <div className="mt-1 text-[11px] font-mono text-blue-400/90 font-medium">
-            {total.secondary}
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-            <span>Total Aliran Masuk + Keluar</span>
-            <span className="text-blue-400 font-medium">{metrics.totalTransaksi} Total Transaksi</span>
+          <div className="mt-2 sm:mt-2.5 pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[10px] sm:text-xs text-slate-400">
+            <span className="truncate">Masuk + Keluar</span>
+            <span className="text-blue-400 font-semibold tabular-nums shrink-0">{metrics.totalTransaksi} Transaksi</span>
           </div>
         </div>
 
         {/* 4. NERACA PERUBAHAN STOK */}
-        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden group hover:border-purple-500/40 transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold tracking-wider uppercase text-purple-400">Neraca Saldo Stok</span>
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20">
-              <Scale className="w-4 h-4" />
+        <div className="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-lg relative overflow-hidden group hover:border-purple-500/40 transition-all flex flex-col justify-between">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all pointer-events-none"></div>
+          <div>
+            <div className="flex items-center justify-between gap-1 mb-1.5 sm:mb-2">
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase text-purple-400 truncate">Neraca Stok</span>
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20 shrink-0">
+                <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </div>
+            </div>
+            <div className={`text-base sm:text-2xl lg:text-3xl font-extrabold tracking-tight tabular-nums leading-tight ${metrics.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {saldo.primary}
+            </div>
+            <div className={`mt-1 text-[10px] sm:text-[11px] font-mono font-medium tabular-nums truncate ${metrics.netBalance >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'}`}>
+              {saldo.secondaryMain}
+              <span className="hidden sm:inline"> • {saldo.secondaryBj}</span>
             </div>
           </div>
-          <div className={`text-2xl lg:text-3xl font-extrabold tracking-tight ${metrics.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {saldo.primary}
-          </div>
-          <div className={`mt-1 text-[11px] font-mono font-medium ${metrics.netBalance >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'}`}>
-            {saldo.secondary}
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-            <span>Selisih (Masuk - Keluar)</span>
-            <span className={`font-semibold ${metrics.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {metrics.netBalance >= 0 ? 'Surplus Masuk' : 'Net Pengeluaran'}
+          <div className="mt-2 sm:mt-2.5 pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[10px] sm:text-xs text-slate-400">
+            <span className="truncate">Masuk - Keluar</span>
+            <span className={`font-semibold shrink-0 ${metrics.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {metrics.netBalance >= 0 ? 'Surplus Masuk' : 'Net Keluar'}
             </span>
           </div>
         </div>

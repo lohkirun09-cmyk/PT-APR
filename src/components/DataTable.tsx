@@ -21,7 +21,9 @@ import {
   convertLiterToTon,
   formatTonase,
   formatLiter,
-  formatNumber
+  formatNumber,
+  parseDateToUtcMs,
+  normalizeDate
 } from '../utils/bunkeringData';
 
 interface DataTableProps {
@@ -62,7 +64,13 @@ export const DataTable: React.FC<DataTableProps> = ({
     return [...records].sort((a, b) => {
       let comparison = 0;
       if (sortField === 'tanggal') {
-        comparison = a.tanggal.localeCompare(b.tanggal);
+        const msA = parseDateToUtcMs(a.tanggal);
+        const msB = parseDateToUtcMs(b.tanggal);
+        if (msA !== null && msB !== null) {
+          comparison = msA - msB;
+        } else {
+          comparison = normalizeDate(a.tanggal).localeCompare(normalizeDate(b.tanggal));
+        }
       } else if (sortField === 'pt') {
         comparison = a.pt.localeCompare(b.pt);
       } else if (sortField === 'keluar') {
@@ -134,8 +142,184 @@ export const DataTable: React.FC<DataTableProps> = ({
         </div>
       </div>
 
-      {/* Table Wrapper */}
-      <div className="overflow-x-auto">
+      {/* Mobile Sort Bar */}
+      <div className="px-3.5 py-2.5 border-b border-slate-800 bg-slate-950/50 flex items-center justify-between gap-2 md:hidden">
+        <span className="text-[11px] text-slate-400 font-medium">Urutkan:</span>
+        <div className="flex items-center gap-1.5">
+          <select
+            value={sortField}
+            onChange={e => setSortField(e.target.value as SortField)}
+            className="min-h-[34px] bg-slate-900 border border-slate-800 text-white text-xs rounded-lg px-2 py-1 focus:ring-1 focus:ring-amber-500"
+          >
+            <option value="tanggal">Tanggal</option>
+            <option value="keluar">Volume Keluar</option>
+            <option value="masuk">Volume Masuk</option>
+            <option value="pt">Nama PT</option>
+            <option value="nomorDn">No. DN</option>
+            <option value="pengawas">Pengawas</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'))}
+            className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs text-amber-400 font-semibold cursor-pointer whitespace-nowrap"
+          >
+            {sortOrder === 'desc' ? 'Terbaru ↓' : 'Terlama ↑'}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Transaction Cards (md:hidden) */}
+      <div className="md:hidden divide-y divide-slate-800/80">
+        {paginatedRecords.length === 0 ? (
+          <div className="py-12 px-4 text-center text-slate-500 text-sm">
+            Tidak ada catatan data transaksi yang sesuai filter.
+          </div>
+        ) : (
+          paginatedRecords.map((r, index) => {
+            const globalIndex = (currentPage - 1) * pageSize + index + 1;
+            const flowDiff = (r.flowStop > 0 && r.flowStart > 0) ? (r.flowStop - r.flowStart) : 0;
+            const targetVolume = r.keluar > 0 ? r.keluar : r.masuk;
+            const hasFlowDiscrepancy = flowDiff > 0 && targetVolume > 0 && Math.abs(flowDiff - targetVolume) > 10;
+
+            return (
+              <div key={r.id} className="p-3.5 bg-slate-900/40 hover:bg-slate-800/40 transition-colors">
+                {/* Top Meta Row: # + Tanggal + DN | Kategori + Tangki */}
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-[10px] font-mono text-slate-500 tabular-nums">#{globalIndex}</span>
+                    <span className="text-xs font-bold text-white tabular-nums">{r.tanggal}</span>
+                    {r.nomorDn && (
+                      <span className="text-[11px] font-mono text-slate-400 truncate">• DN {r.nomorDn}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                      {r.keterangan || '-'}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                      {r.tangki || '-'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Main Row: PT & Vessel on left, Volume Masuk/Keluar on right */}
+                <div className="flex items-start justify-between gap-3 mb-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-bold text-white truncate">{r.pt || '-'}</div>
+                    <div className="text-xs text-slate-400 truncate mt-0.5">
+                      {r.namaKapalMobil || '-'}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    {r.keluar > 0 && (
+                      <div>
+                        <span className="text-[10px] uppercase tracking-wider text-amber-400/80 font-semibold block leading-none mb-0.5">
+                          Keluar
+                        </span>
+                        <div className="text-sm font-extrabold text-amber-400 leading-tight">
+                          {unitMode === 'TONASE'
+                            ? formatTonase(convertLiterToTon(r.keluar, density), 3)
+                            : formatLiter(r.keluar)}
+                        </div>
+                        {unitMode === 'TONASE' && (
+                          <div className="text-[10px] text-slate-400 font-mono">{formatLiter(r.keluar)}</div>
+                        )}
+                      </div>
+                    )}
+                    {r.masuk > 0 && (
+                      <div className={r.keluar > 0 ? 'mt-1' : ''}>
+                        <span className="text-[10px] uppercase tracking-wider text-emerald-400/80 font-semibold block leading-none mb-0.5">
+                          Masuk
+                        </span>
+                        <div className="text-sm font-extrabold text-emerald-400 leading-tight">
+                          {unitMode === 'TONASE'
+                            ? formatTonase(convertLiterToTon(r.masuk, density), 3)
+                            : formatLiter(r.masuk)}
+                        </div>
+                        {unitMode === 'TONASE' && (
+                          <div className="text-[10px] text-slate-400 font-mono">{formatLiter(r.masuk)}</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Operational Details Grid */}
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] mb-2.5">
+                  {r.pengawas && (
+                    <span className="px-2 py-0.5 rounded font-bold bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                      {r.pengawas}
+                    </span>
+                  )}
+                  {r.timeStart && (
+                    <span className="px-2 py-0.5 rounded bg-slate-950/70 text-slate-400 border border-slate-800 tabular-nums inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-slate-500" />
+                      {r.timeStart}–{r.timeStop || '?'}
+                    </span>
+                  )}
+                  {r.kotakan ? (
+                    <span className="px-2 py-0.5 rounded font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                      Ktk {r.kotakan}
+                    </span>
+                  ) : null}
+                  {r.keteranganKotakan && (
+                    <span
+                      className={`px-2 py-0.5 rounded font-bold ${
+                        r.keteranganKotakan.includes('TIDAK')
+                          ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                          : r.keteranganKotakan.includes('NEXT')
+                          ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                          : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      }`}
+                    >
+                      {r.keteranganKotakan}
+                    </span>
+                  )}
+                </div>
+
+                {/* Flow Meter Summary if present */}
+                {(r.flowStart > 0 || r.flowStop > 0) && (
+                  <div className={`text-[11px] font-mono px-2.5 py-1.5 rounded-lg mb-2.5 flex items-center justify-between gap-2 tabular-nums ${
+                    hasFlowDiscrepancy
+                      ? 'bg-amber-500/10 border border-amber-500/30 text-amber-300'
+                      : 'bg-slate-950/60 border border-slate-800/80 text-slate-400'
+                  }`}>
+                    <span className="truncate">
+                      FM: {formatNumber(r.flowStart)} → {formatNumber(r.flowStop)}
+                    </span>
+                    <span className={`shrink-0 font-bold ${hasFlowDiscrepancy ? 'text-amber-400' : 'text-slate-300'}`}>
+                      Δ {formatLiter(flowDiff)} {hasFlowDiscrepancy ? '⚠' : ''}
+                    </span>
+                  </div>
+                )}
+
+                {/* Touch-friendly Action Buttons */}
+                <div className="flex items-center gap-2 pt-2 border-t border-slate-800/60">
+                  <button
+                    onClick={() => onEditRecord(r)}
+                    className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-slate-200 hover:text-amber-300 border border-slate-700/80 text-xs font-semibold transition-colors cursor-pointer"
+                    aria-label={`Edit transaksi ${r.nomorDn}`}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    onClick={() => onDeleteRecord(r.id)}
+                    className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/70 hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 border border-slate-800 hover:border-rose-500/30 text-xs font-semibold transition-colors cursor-pointer"
+                    aria-label={`Hapus transaksi ${r.nomorDn}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Full Table Wrapper (hidden on mobile) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-xs text-slate-300">
           <thead className="bg-slate-950/80 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800 select-none">
             <tr>
@@ -229,12 +413,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                 return (
                   <tr
                     key={r.id}
-                    className="hover:bg-slate-850/50 transition-colors group"
+                    className="hover:bg-slate-800/40 transition-colors group"
                   >
-                    <td className="py-2.5 px-3 text-center text-slate-500 font-mono text-[11px]">
+                    <td className="py-2.5 px-3 text-center text-slate-500 font-mono text-[11px] tabular-nums">
                       {globalIndex}
                     </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap text-white font-semibold">
+                    <td className="py-2.5 px-3 whitespace-nowrap text-white font-semibold tabular-nums">
                       {r.tanggal}
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
@@ -242,7 +426,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         {r.keterangan || '-'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-emerald-400 whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right font-bold text-emerald-400 whitespace-nowrap tabular-nums">
                       {r.masuk > 0 ? (
                         unitMode === 'TONASE' ? (
                           <div>
@@ -254,7 +438,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         )
                       ) : '-'}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-amber-400 whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right font-bold text-amber-400 whitespace-nowrap tabular-nums">
                       {r.keluar > 0 ? (
                         unitMode === 'TONASE' ? (
                           <div>
@@ -280,15 +464,15 @@ export const DataTable: React.FC<DataTableProps> = ({
                         {r.tangki || '-'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap text-[11px] text-slate-400">
+                    <td className="py-2.5 px-3 whitespace-nowrap text-[11px] text-slate-400 tabular-nums">
                       {r.timeStart ? `${r.timeStart} - ${r.timeStop || '?'}` : '-'}
                     </td>
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono text-[11px]">
+                    <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono text-[11px] tabular-nums">
                       {r.flowStart > 0 || r.flowStop > 0 ? (
                         <div>
                           <span className="text-slate-300">{formatNumber(r.flowStart)} → {formatNumber(r.flowStop)}</span>
                           <span className={`block text-[10px] ${hasFlowDiscrepancy ? 'text-amber-400 font-bold' : 'text-slate-500'}`}>
-                            Δ {formatLiter(flowDiff)} {hasFlowDiscrepancy ? '⚠️' : ''}
+                            Δ {formatLiter(flowDiff)} {hasFlowDiscrepancy ? '⚠' : ''}
                           </span>
                         </div>
                       ) : (
@@ -300,7 +484,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         {r.pengawas || '-'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-center whitespace-nowrap font-bold">
+                    <td className="py-2.5 px-3 text-center whitespace-nowrap font-bold tabular-nums">
                       {r.kotakan ? (
                         <span className="px-2 py-0.5 rounded text-[11px] bg-blue-500/20 text-blue-300 border border-blue-500/30">
                           {r.kotakan}
@@ -355,17 +539,17 @@ export const DataTable: React.FC<DataTableProps> = ({
       </div>
 
       {/* Pagination Footer */}
-      <div className="p-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/40 text-xs text-slate-400">
+      <div className="p-3.5 sm:p-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/40 text-xs text-slate-400 tabular-nums">
         <div>
-          Menampilkan baris {(currentPage - 1) * pageSize + 1} -{' '}
-          {Math.min(currentPage * pageSize, sortedRecords.length)} dari {sortedRecords.length} total data
+          Menampilkan {sortedRecords.length === 0 ? 0 : (currentPage - 1) * pageSize + 1} -{' '}
+          {Math.min(currentPage * pageSize, sortedRecords.length)} dari {sortedRecords.length} data
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
             disabled={currentPage === 1}
-            className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 flex items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             aria-label="Halaman Sebelumnya"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -378,7 +562,7 @@ export const DataTable: React.FC<DataTableProps> = ({
           <button
             onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
-            className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 flex items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             aria-label="Halaman Selanjutnya"
           >
             <ChevronRight className="w-4 h-4" />

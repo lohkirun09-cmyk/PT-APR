@@ -22,7 +22,8 @@ import {
   calculateDashboardMetrics,
   CorrectionLogEntry,
   detectTransactionAnomalies,
-  saveOrUpdateRecordToSpreadsheet
+  saveOrUpdateRecordToSpreadsheet,
+  sortDatesChronologically
 } from './utils/bunkeringData';
 
 const STORAGE_KEY = 'bunkering_records_data_v1';
@@ -169,7 +170,7 @@ export default function App() {
     records.forEach(r => {
       if (r.tanggal) dates.add(r.tanggal);
     });
-    return Array.from(dates).sort();
+    return sortDatesChronologically(Array.from(dates));
   }, [records]);
 
   // Filtered Records & Calculated Metrics
@@ -329,7 +330,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500 selection:text-slate-950">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500 selection:text-slate-950 overflow-x-clip">
       {/* 1. Header */}
       <Header
         companyName={COMPANY_NAME}
@@ -359,11 +360,24 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6">
+        {/* Mobile Non-Sticky Company Identity & Sync Strip */}
+        <div className="md:hidden mb-3.5 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="font-bold text-white truncate">{COMPANY_NAME}</span>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+              BUNKERING OPS
+            </span>
+          </div>
+          {lastSyncTime && (
+            <span className="text-slate-400 shrink-0 tabular-nums">Sync {lastSyncTime}</span>
+          )}
+        </div>
+
         {/* Toast Notification */}
         {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-emerald-500/50 text-emerald-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold animate-in slide-in-from-bottom duration-300">
-            <Check className="w-4 h-4 text-emerald-400" />
+          <div className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 bg-slate-900 border border-emerald-500/50 text-emerald-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
@@ -487,8 +501,8 @@ export default function App() {
       {/* Footer */}
       <footer className="mt-auto border-t border-slate-900 bg-slate-950/80 py-4 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>&copy; {new Date().getFullYear()} {COMPANY_NAME} — Sistem Monitoring & Dashboard Bunkering BBM</span>
-          <div className="flex items-center gap-4 text-slate-400">
+          <span>&copy; {new Date().getFullYear()} {COMPANY_NAME} — Sistem Monitoring &amp; Dashboard Bunkering BBM</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-400">
             <span>Kompartemen Tangki 1S-4P</span>
             <span>•</span>
             <span>Flow Meter Otomatis</span>
